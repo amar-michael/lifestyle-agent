@@ -1,0 +1,25 @@
+# Secrets
+.env
+*.jks
+*.keystore
+keystore.properties
+local.properties
+
+# Personal data and exports: never commit
+/private/
+*.csv
+*.pdf
+*.db
+PROJECT_BRIEF.md
+
+# Vendor SDKs (download separately, see README)
+**/libs/*.aar
+
+# Build and IDE
+.gradle/
+.kotlin/
+build/
+captures/
+.idea/
+*.iml
+.DS_Store

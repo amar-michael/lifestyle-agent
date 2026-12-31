@@ -1,0 +1,18 @@
+package dev.lifestyleagent
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+
+class PrivacyActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            Screen {
+                Title("למה צריך את הנתונים")
+                Body("האפליקציה קוראת צעדים, אימונים וקלוריות של אימונים כדי להעריך כמה שרפת היום.")
+                Body("הנתונים נשארים בטלפון. לגרסה הזו אין גישה לאינטרנט, והיא לא כותבת ל-Health Connect.")
+            }
+        }
+    }
+}

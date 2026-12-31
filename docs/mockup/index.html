@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>דגם אפליקציית תזונה</title>
+<meta name="claude:search" content="Clickable Hebrew mock-up of a nutrition phone app with made-up data. Log a meal, scan a sample label or pick a restaurant dish for the evening and the rest of the day's meals rearrange. Overeating can be spread over the coming days. Has today, week plan, shopping list and advisor screens, in tomato red with a plate dial. Also: calorie tracker prototype, meal planner demo.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0c1a);--ink:light-dark(#2a1026,#fbeff4);--soft:light-dark(#fbeaf0,#351a30);--line:light-dark(#e6cfd9,#553249);--dim:light-dark(#6d4d64,#cfacc0);--red:#d2321b;--lemon:#ffd22e;--link:light-dark(#b92813,#ff9a85)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:34px;line-height:1.1}h2{font-size:22px;line-height:1.2}h3{font-size:16px}
+button{font:inherit;color:inherit;border:0;background:none;min-height:44px;cursor:pointer;border-radius:12px;padding:8px 14px}
+:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:48px;max-width:940px;margin:auto;padding:32px 20px;align-items:center}
+.intro{display:grid;gap:18px}.intro ol{margin:0;padding-inline-start:22px;display:grid;gap:10px}
+.app{border:9px solid #2a1026;border-radius:40px;overflow:hidden;height:800px;display:flex;flex-direction:column;background:var(--bg)}
+.view{flex:1;overflow-y:auto}.view[hidden]{display:none}
+.hero{background:var(--red);color:#fff;padding:20px 18px 22px;text-align:center}
+.hero svg{width:230px;display:block;margin:6px auto 10px}
+.mac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;font-size:14px}.mac b{display:block;font-size:19px}
+.bar{height:7px;border-radius:4px;background:#0004;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--lemon)}
+.bal{background:var(--lemon);color:#2a1026;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;padding:12px 8px;font-size:14px}.bal b{display:block;font-size:20px}
+.pad{padding:18px;display:grid;gap:14px}.note{background:var(--soft);border-radius:14px;padding:12px 14px}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row small,.dim{color:var(--dim);font-size:14px}.row small{display:block}.done{color:var(--dim)}
+.main{background:var(--red);color:#fff;font-weight:500}.sec{background:var(--soft)}.two{display:flex;flex-wrap:wrap;gap:8px}.two button{flex:1 1 130px}
+[aria-pressed=true]{background:var(--lemon);color:#2a1026}
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding:6px}nav button{padding:4px;font-size:15px}nav [aria-current=true]{background:var(--red);color:#fff}
+.week{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;height:130px;align-items:end;text-align:center;font-size:13px}.week i{display:block;background:var(--red);border-radius:6px 6px 0 0;margin-top:3px}
+label{display:flex;gap:12px;align-items:center;min-height:44px;border-bottom:1px solid var(--line)}input{width:22px;height:22px;accent-color:var(--red);flex:none}label:has(:checked) span{text-decoration:line-through;color:var(--dim)}
+.me{justify-self:start;background:var(--red);color:#fff;border-radius:16px;padding:10px 14px}
+dialog{border:0;border-radius:24px;padding:20px;width:min(400px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#2a1026b0}
+dialog>div{display:grid;gap:10px}.pick{text-align:start;background:var(--soft);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.label{background:#fff;color:#111;border:2px solid #111;padding:12px 14px;font-size:15px}.label p{display:flex;justify-content:space-between;border-top:1px solid #111;padding:4px 0}
+.qty{display:flex;align-items:center;justify-content:center;gap:16px}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);gap:22px;padding:20px 16px}.app{width:100%;max-width:420px;margin:auto;height:760px;border-width:6px;border-radius:32px}h1{font-size:32px}}
+</style></head><body>
+<main>
+<section class="intro"><h1>ככה יכול להיראות היום שלך</h1>
+<p>דגם לחיץ, הנתונים מומצאים, חוץ משמות המנות והמשקלים של אגאדיר. אין כאן עדיין סוכן אמיתי, רק הדגמה של ההתנהגות.</p>
+<ol><li>לחץ על „אכלתי משהו” ובחר שווארמה. שאר היום יסתדר מחדש.</li><li>בטל, ולחץ על „יוצא למסעדה בערב”.</li><li>בחר המבורגר עם צ׳יפס, ופזר את החריגה על השבוע.</li><li>צלם תווית לדוגמה והוסף אותה ליום.</li><li>עבור על השבוע, הקניות והיועץ.</li></ol></section>
+<section class="app" aria-label="דגם האפליקציה">
+<div class="view" id="v0"><div class="hero"><h2>נשאר לך להיום</h2><svg viewBox="0 0 230 230" role="img" aria-label="צלחת שמראה כמה נאכל מהיעד"><circle cx="115" cy="119" r="108" fill="#8f1d0d"/><circle cx="115" cy="113" r="108" fill="#fff"/><circle cx="115" cy="113" r="94" fill="none" stroke="#f3d5dd" stroke-width="15"/><circle id="arc" cx="115" cy="113" r="94" fill="none" stroke="#ffd22e" stroke-width="15" pathLength="100" transform="rotate(-90 115 113)"/><circle cx="115" cy="113" r="76" fill="#fbeaf0"/><text id="left" x="115" y="124" text-anchor="middle" font-size="46" font-weight="700" fill="#2a1026"></text><text id="unit" x="115" y="150" text-anchor="middle" font-size="16" fill="#2a1026"></text></svg><div class="mac" id="mac"></div></div>
+<div class="bal" id="bal"></div>
+<div class="pad"><div class="two"><button class="main" id="eat">אכלתי משהו</button><button class="sec" id="event" aria-pressed="false">יוצא למסעדה בערב</button></div>
+<div class="note" id="over" hidden></div>
+<div class="note" aria-live="polite"><span id="why"></span> <button id="undo" hidden style="text-decoration:underline">ביטול</button></div>
+<div id="day"></div><p class="dim">השריפה היא הערכה. שעון: עודכן לפני 18 דקות. משקל: הבוקר.</p></div></div>
+<div class="view pad" id="v1" hidden><h2>תוכנית השבוע</h2><p class="dim">ארוחה נעולה לא תזוז כשהתוכנית משתנה.</p><div id="plan"></div><h2>הגרעון בימים האחרונים</h2><div class="week" id="week"></div><p class="dim">קלוריות ליום, הערכה.</p></div>
+<div class="view pad" id="v2" hidden><h2>רשימת קניות</h2><p class="dim">נבנתה מתוכנית השבוע. סמן מה כבר יש בבית.</p><div id="shop"></div></div>
+<div class="view pad" id="v3" hidden><h2>היועץ שלך</h2><div class="pad" id="chat" style="padding:0" aria-live="polite"></div><div class="two" id="ask"></div><h2>מה למדתי עליך</h2><div class="note" id="learn"></div><div id="facts"></div></div>
+<nav id="nav"></nav></section></main>
+<dialog id="dlg"><div id="sheet"></div></dialog>
+<script>{
+const $=i=>document.getElementById(i),G=[2070,150,210,70],BURN=1480
+const F=(n,...m)=>({n,m})
+const lunch=[F('חזה עוף, אורז וסלט',620,52,65,17),F('סלט עוף בלי אורז',400,48,14,17)],snack=[F('יוגורט חלבון ופרי',230,20,30,3),F('יוגורט חלבון',140,20,10,2)],dinner=[F('פסטה בולונז',690,45,78,22),F('חביתה, סלט וגבינה',430,31,22,24),F('סלט וקוטג׳',260,24,16,11)],rest=[F('אגאדיר: מקסי 220 ג׳ בלי לחמנייה, עם סלט',675,42,12,51),F('אגאדיר: ג׳וניור 160 ג׳ בלחמנייה, עם סלט',755,38,45,47),F('אגאדיר: מקסי 220 ג׳ בלחמנייה, עם צ׳יפס',1303,52,105,75)]
+const start=()=>({log:[{t:'07:40',...F('שתי ביצים, לחם וקוטג׳',420,32,30,19)},{t:'10:00',...F('קפה עם חלב',60,3,5,3)}],open:['13:00','16:30','20:00'],ev:null,off:null})
+let S=start(),prev=null,why='התוכנית להמשך היום מתאימה ליעד שלך.',g=200
+const quick=[{...F('שווארמה בפיתה',850,45,75,41),meal:1},{...F('חזה עוף, אורז וסלט',620,52,65,17),meal:1},F('יוגורט חלבון',140,20,10,2),F('קפה עם חלב',60,3,5,3)]
+const sum=a=>a.reduce((s,x)=>s.map((v,i)=>v+x.m[i]),[0,0,0,0])
+const plan=()=>{const opts=S.open.map(t=>t=='13:00'?lunch:t=='16:30'?snack:S.ev!=null?[rest[S.ev]]:dinner),left=G[0]-sum(S.log)[0]
+ const all=opts.reduce((a,o)=>a.flatMap(c=>o.map(x=>[...c,x])),[[]]).map(c=>[c,sum(c)[0]])
+ const ok=all.filter(c=>c[1]<=left).sort((a,b)=>b[1]-a[1])
+ return{fit:!!ok.length,c:(ok[0]||all.sort((a,b)=>a[1]-b[1])[0])[0]}}
+const D=['שישי','שבת','ראשון','שני','שלישי'],CAP=150
+const drawO=o=>{const n=Math.min(5,Math.ceil(o/CAP)),each=Math.min(CAP,Math.round(o/n/10)*10)
+ $('over').hidden=o<100;if(o<100)return
+ $('over').innerHTML=S.off==null?`<h3>היום צפוי להיות ${o.toLocaleString()} קלוריות מעל היעד</h3><p>אפשר לפזר את זה על השבוע, עד ${CAP} קלוריות ביום.</p><div class="two"><button class="main" data-o="1">פזר על ${n} ימים</button><button data-o="0">בלי קיזוז</button></div>`
+ :S.off?`<h3>היעד בימים הקרובים</h3>${D.slice(0,n).map(d=>`<div class="row"><span>${d}</span><span>${(G[0]-each).toLocaleString()} קלוריות</span><b dir="ltr">−${each}</b></div>`).join('')}<p>${o>CAP*5?'החריגה גדולה מכדי לקזז את כולה, אז על השאר מוותרים.':'אחר כך חוזרים ליעד הרגיל.'}</p>`:'<p>בסדר, ממשיכים מחר עם היעד הרגיל.</p>'}
+const draw=()=>{const e=sum(S.log),l=G.map((v,i)=>v-e[i]),p=plan()
+ $('left').textContent=Math.abs(l[0]).toLocaleString();$('unit').textContent=l[0]<0?'קלוריות מעל היעד':'קלוריות'
+ $('arc').setAttribute('stroke-dasharray',Math.min(100,e[0]/G[0]*100)+' 100')
+ $('mac').innerHTML=['חלבון','פחמימות','שומן'].map((n,i)=>`<div>${n}<b>${Math.max(0,l[i+1])} ג׳</b><div class="bar"><i style="width:${Math.min(100,e[i+1]/G[i+1]*100)}%"></i></div></div>`).join('')
+ const d=BURN-e[0];$('bal').innerHTML=[['נאכל',e[0]],['נשרף',BURN],[d<0?'עודף כרגע':'גרעון כרגע',Math.abs(d)]].map(x=>`<div>${x[0]}<b>${x[1].toLocaleString()}</b></div>`).join('')
+ $('day').innerHTML='<h2>היום</h2>'+S.log.map(x=>`<div class="row done"><span>${x.t}</span><div>${x.n}<small>נאכל</small></div><span>${x.m[0]}</span></div>`).join('')+p.c.map((x,i)=>`<div class="row"><span>${S.open[i]}</span><div><b>${x.n}</b><small>${x.m[1]} ג׳ חלבון</small></div><b>${x.m[0]}</b></div>`).join('')
+ $('why').textContent=p.fit?why:why+' היום יצא מעל היעד, אז בחרתי ארוחות קלות. לא צריך לדלג על ארוחה.'
+ $('undo').hidden=!prev;$('event').setAttribute('aria-pressed',S.ev!=null);drawO(e[0]+sum(p.c)[0]-G[0])}
+const change=(f,w)=>{prev=[JSON.stringify(S),why];S.off=null;f();why=w;draw()}
+const add=x=>{$('dlg').close();change(()=>{const t=x.meal&&S.open.length?S.open.shift():'עכשיו';S.log.push({t,n:x.n,m:x.m})},`רשמתי: ${x.n}. סידרתי מחדש את המשך היום.`);show(0);$('v0').scrollTop=0}
+const sheet=h=>{$('sheet').innerHTML=h+'<button class="sec" data-x>סגירה</button>';if(!$('dlg').open)$('dlg').showModal()}
+const menu=()=>{sheet('<h2>מה אכלת?</h2><p class="dim">המאכלים הקבועים שלך</p>'+quick.map((x,i)=>`<button class="pick" data-q="${i}"><span>${x.n}</span><b>${x.m[0]}</b></button>`).join('')+'<button class="main" id="scan">צלם תווית לדוגמה</button><p class="dim">באפליקציה האמיתית אפשר יהיה גם להקליט משפט או לצלם צלחת.</p>');$('scan').onclick=scan}
+const P=[97,9,4,5],calc=()=>P.map(v=>Math.round(v*g/100))
+const scan=()=>{sheet(`<h2>זה מה שקראתי מהתווית</h2><div class="label"><b>יוגורט יווני 5%</b>${['קלוריות','חלבון','פחמימות','שומן'].map((n,i)=>`<p><span>${n} ל-100 ג׳</span><b>${P[i]}</b></p>`).join('')}</div><div class="qty"><button class="sec" id="less" aria-label="פחות">−</button><b>${g} ג׳ = ${calc()[0]} קלוריות</b><button class="sec" id="more" aria-label="יותר">+</button></div><button class="main" id="save">נכון, שמור ורשום</button>`)
+ $('less').onclick=()=>{g=Math.max(50,g-50);scan()};$('more').onclick=()=>{g=Math.min(500,g+50);scan()}
+ $('save').onclick=()=>{const x=F(`יוגורט יווני, ${g} ג׳`,...calc());if(!quick.some(q=>q.n==x.n))quick.push(x);add(x)}}
+$('sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('x'in b.dataset)$('dlg').close();if(b.dataset.q)add(quick[b.dataset.q]);if(b.dataset.e){const v=b.dataset.e;$('dlg').close();change(()=>S.ev=v=='x'?null:+v,v=='x'?'המסעדה הוסרה והתוכנית חזרה לרגיל.':'שמרתי מקום לאגאדיר וסידרתי את שאר היום סביבה.')}}
+$('eat').onclick=menu
+$('event').onclick=()=>{if(!S.open.includes('20:00')){sheet('<h2>ארוחת הערב כבר נרשמה</h2><p>אפשר ללחוץ על ביטול ולנסות שוב.</p>');return}
+ sheet('<p class="me">היום בערב אני באגאדיר, בא לי בשר</p><p class="note">קראתי את התפריט. אלה האפשרויות שמתאימות לך. בחר, ואסדר את היום סביבה.</p>'+rest.map((x,i)=>`<button class="pick" data-e="${i}"><span>${x.n.replace('אגאדיר: ','')}</span><b>כ-${Math.round(x.m[0]/50)*50}</b></button>`).join('')+'<p class="dim">המנות והמשקלים מאתר המסעדה. הקלוריות הן הערכה, כי המסעדה לא מפרסמת אותן.</p>'+(S.ev!=null?'<button data-e="x">בטל את המסעדה</button>':''))}
+$('over').onclick=e=>{const b=e.target.closest('button');if(b){S.off=+b.dataset.o;draw()}}
+$('undo').onclick=()=>{S=JSON.parse(prev[0]);why=prev[1];prev=null;draw()}
+const tabs=['היום','השבוע','קניות','היועץ']
+const show=n=>{tabs.forEach((_,i)=>$('v'+i).hidden=i!=n);$('nav').innerHTML=tabs.map((t,i)=>`<button data-n="${i}" aria-current="${i==n}">${t}</button>`).join('')}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.n)}
+const W=[['ראשון','עוף ואורז','חביתה וסלט'],['שני','קציצות ופירה','טוסט וסלט'],['שלישי','עוף ובטטה','פסטה בולונז'],['רביעי','סלט עוף','אירוע משפחתי',1],['חמישי','עוף ואורז','המבורגר ביתי'],['שישי','שקשוקה','ארוחת שישי',1],['שבת','שאריות משישי','חביתה וסלט']]
+const drawW=()=>$('plan').innerHTML=W.map((d,i)=>`<div class="row"><span>${d[0]}</span><div>${d[1]}<small>ערב: ${d[2]}</small></div><button class="sec" data-i="${i}" aria-pressed="${!!d[3]}">${d[3]?'נעול':'נעל'}</button></div>`).join('')
+$('plan').onclick=e=>{const b=e.target.closest('button');if(b){W[b.dataset.i][3]^=1;drawW()}}
+$('week').innerHTML=[['ה׳',420],['ו׳',120],['ש׳',210],['א׳',510],['ב׳',460],['ג׳',390]].map(x=>`<div>${x[1]}<i style="height:${x[1]/6}px"></i>${x[0]}</div>`).join('')
+$('shop').innerHTML=[['בשר',['חזה עוף, 1.5 ק״ג','בשר טחון, 800 ג׳']],['ירקות',['עגבניות, 1 ק״ג','מלפפונים, 1 ק״ג','בטטה, 3 יחידות']],['מקרר',['ביצים, 12','קוטג׳, 2','יוגורט חלבון, 5']],['מזווה',['אורז, 1 ק״ג','פסטה, 500 ג׳']]].map((s,j)=>`<h3 style="margin-top:14px">${s[0]}</h3>`+s[1].map((x,i)=>`<label><input type="checkbox" id="s${j}${i}"><span>${x}</span></label>`).join('')).join('')
+const Q=['מה לאכול עכשיו?','בא לי משהו מתוק','מתאמן בערב, מה לשנות?']
+const ans=i=>{const p=plan(),x=p.c[0],l=G[0]-sum(S.log)[0];return i==0?(x?`${x.n}, ${x.m[0]} קלוריות. ${p.fit?`אחרי זה יישארו לך ${l-x.m[0]} להמשך היום.`:'זו האפשרות הקלה, כי היום כבר מעל היעד.'}`:'סיימת את הארוחות שתוכננו להיום. אם אתה רעב, יוגורט חלבון הוא תוספת קטנה.'):i==1?(l>=140?'יוגורט חלבון עם קינמון, 140 קלוריות. זה משהו שאתה כבר אוהב.':'היום כבר קרוב ליעד או מעליו. אם ממש בא לך, קח מנה קטנה ורשום אותה.'):'אכול את הנשנוש כשעה וחצי לפני האימון, ואת ארוחת הערב אחריו.'}
+$('ask').innerHTML=Q.map((q,i)=>`<button class="sec" data-i="${i}">${q}</button>`).join('')
+const say=i=>$('chat').innerHTML=`<p class="me">${Q[i]}</p><p class="note">${ans(i)}</p>`
+$('ask').onclick=e=>{const b=e.target.closest('button');if(b)say(+b.dataset.i)}
+$('learn').innerHTML='<p>דחית חציל שלוש פעמים. להפסיק להציע?</p><div class="two"><button class="main" data-a="1">כן, להפסיק</button><button data-a="0">לא, רק לא התאים</button></div>'
+let facts=['לא אוהב: טונה','לא אוהב: זיתים','בוקר רגיל: ביצים, לחם וקוטג׳']
+const drawF=()=>$('facts').innerHTML=facts.map((f,i)=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>${f}</span><button data-i="${i}">מחק</button></div>`).join('')
+$('facts').onclick=e=>{const b=e.target.closest('button');if(b){facts.splice(b.dataset.i,1);drawF()}}
+$('learn').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a=='1'){facts.unshift('לא אוהב: חציל');drawF()}$('learn').textContent=b.dataset.a=='1'?'סגור, לא אציע יותר חציל.':'בסדר, אציע שוב בהמשך.'}
+show(0);draw();drawW();drawF();say(0)
+}</script></body></html>
