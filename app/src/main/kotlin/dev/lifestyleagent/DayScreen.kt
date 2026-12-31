@@ -25,16 +25,20 @@ import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import dev.lifestyleagent.core.BodyLog
 import dev.lifestyleagent.core.Budget
 import dev.lifestyleagent.core.Burn
 import dev.lifestyleagent.core.DaySummary
 import dev.lifestyleagent.core.Energy
 import dev.lifestyleagent.core.Meal
 import dev.lifestyleagent.core.Profile
+import dev.lifestyleagent.core.withWeight
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
@@ -55,14 +59,22 @@ private data class Loaded(
     /** Null for an old day that is shown from the saved summary. */
     val activity: DayActivity?,
     val burn: Burn?,
+    /** With the weight known on that day. */
+    val profile: Profile,
+    val scale: ScaleState,
 )
 
-private suspend fun load(source: HealthSource, db: MealDb, store: Store, profile: Profile, date: LocalDate): Loaded {
+private suspend fun load(source: HealthSource, scaleSource: ScaleSource, db: MealDb, store: Store, profile: Profile, date: LocalDate): Loaded {
     val today = LocalDate.now()
+    val scale = scaleSource.read(store.scaleUser)
+    val readings = (scale as? ScaleState.Ready)?.readings.orEmpty()
+
+    fun profileOn(d: LocalDate) =
+        profile.withWeight(BodyLog.weightBefore(readings, d.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant()))
 
     suspend fun refresh(d: LocalDate): Triple<DaySummary, DayActivity, Burn> {
         val a = source.day(d)
-        val burn = Energy.burned(profile, a.day, a.stepsOutsideWorkouts, a.workouts)
+        val burn = Energy.burned(profileOn(d), a.day, a.stepsOutsideWorkouts, a.workouts)
         val fresh = DaySummary(d, burn.total, a.steps, store.deficit, sleepMinutes = a.sleepMinutes)
         val kept = if (d == today) fresh else DaySummary.latest(db.savedDay(d), fresh)
         db.saveDay(kept)
@@ -82,6 +94,8 @@ private suspend fun load(source: HealthSource, db: MealDb, store: Store, profile
         history = db.daysBefore(today, 7),
         activity = fresh?.second,
         burn = fresh?.third,
+        profile = profileOn(date),
+        scale = scale,
     )
 }
 
@@ -90,6 +104,7 @@ internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val source = remember { HealthSource(context) }
+    val scaleSource = remember { ScaleSource(context) }
     val scope = rememberCoroutineScope()
     var chosen by remember { mutableStateOf<LocalDate?>(null) } // null follows today, also past midnight
     var allowed by remember { mutableStateOf<Boolean?>(null) }
@@ -106,7 +121,7 @@ internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile
                 try {
                     allowed = source.hasPermissions()
                     sleepAllowed = source.hasSleepPermission()
-                    if (allowed == true) loaded = load(source, db, store, profile, chosen ?: LocalDate.now())
+                    if (allowed == true) loaded = load(source, scaleSource, db, store, profile, chosen ?: LocalDate.now())
                     error = null
                 } catch (e: CancellationException) {
                     throw e
@@ -139,7 +154,7 @@ internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile
 
             if (l.isToday && l.activity != null && l.burn != null) {
                 BalanceSection(
-                    Budget.balance(profile, l.burn, l.activity.dayFractionLeft, l.meals, store.deficit),
+                    Budget.balance(l.profile, l.burn, l.activity.dayFractionLeft, l.meals, store.deficit),
                     store.deficit,
                 ) { store.deficit = it; reload++ }
             } else {
@@ -162,7 +177,11 @@ internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile
                 l.history.forEach { d -> TextButton(onClick = { go(d.day) }, Modifier.fillMaxWidth()) { Line(dayName(d.day), resultText(d)) } }
                 HorizontalDivider()
             }
-            if (l.activity != null && l.burn != null) BurnDetails(l.activity, l.burn)
+            if (l.isToday) {
+                BodySection(l.scale, onChanged = { reload++ }, onUser = { store.scaleUser = it; reload++ })
+                HorizontalDivider()
+            }
+            if (l.activity != null && l.burn != null) BurnDetails(l.activity, l.burn, l.profile.weightKg)
             if (l.isToday && l.burn != null) Compare(store, l.burn.total.roundToInt())
         } else if (error == null) Body("טוען...")
         TextButton(onClick = onEditProfile) { Text("עריכת פרופיל") }
@@ -180,8 +199,9 @@ private fun Freshness(a: DayActivity?, context: Context) {
 }
 
 @Composable
-private fun BurnDetails(a: DayActivity, burn: Burn) {
+private fun BurnDetails(a: DayActivity, burn: Burn, weightKg: Double) {
     Text("איך חושבה השריפה", style = MaterialTheme.typography.titleLarge)
+    Line("לפי משקל", "%.1f ק״ג".format(Locale.US, weightKg))
     Line("מנוחה", "${burn.resting.roundToInt()}")
     Line("הליכה (${a.steps} צעדים בסך הכול)", "${burn.walking.roundToInt()}")
     Line("אימונים (${a.workouts.size})", "${burn.workouts.roundToInt()}")
