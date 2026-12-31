@@ -12,7 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Meals in a small SQLite database on the phone. */
-class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 2) {
+class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE meals (
@@ -31,12 +31,14 @@ class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 2) 
             day TEXT PRIMARY KEY,
             burned REAL NOT NULL,
             steps INTEGER NOT NULL,
-            deficit INTEGER NOT NULL)""",
+            deficit INTEGER NOT NULL,
+            sleep_minutes INTEGER)""",
     )
 
-    /** Existing meals are kept; version 2 only adds a table. */
+    /** Only adds: version 2 the days table, version 3 its sleep column. Existing data is kept. */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createDays(db)
+        else if (oldVersion < 3) db.execSQL("ALTER TABLE days ADD COLUMN sleep_minutes INTEGER")
     }
 
     suspend fun savedDay(day: LocalDate): DaySummary? = days("WHERE d.day = ?", day.toString()).firstOrNull()
@@ -51,18 +53,19 @@ class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 2) 
             put("burned", s.burned)
             put("steps", s.steps)
             put("deficit", s.deficit)
+            put("sleep_minutes", s.sleepMinutes)
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     private suspend fun days(where: String, vararg args: String): List<DaySummary> = withContext(Dispatchers.IO) {
         readableDatabase.rawQuery(
             """SELECT d.day, d.burned, d.steps, d.deficit,
-                      (SELECT SUM(kcal) FROM meals m WHERE m.day = d.day)
+                      (SELECT SUM(kcal) FROM meals m WHERE m.day = d.day), d.sleep_minutes
                FROM days d $where""", args,
         ).use { c ->
             buildList {
                 while (c.moveToNext()) {
-                    add(DaySummary(LocalDate.parse(c.getString(0)), c.getDouble(1), c.getLong(2), c.getInt(3), c.intOrNull(4)))
+                    add(DaySummary(LocalDate.parse(c.getString(0)), c.getDouble(1), c.getLong(2), c.getInt(3), c.intOrNull(4), c.intOrNull(5)))
                 }
             }
         }

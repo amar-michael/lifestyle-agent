@@ -4,8 +4,8 @@ Android app (Kotlin + Jetpack Compose) with one agent for nutrition and fitness.
 Source of truth: `docs/spec.md`. Read it before changing scope.
 
 ## Current step
-Version 1, steps 1-2 of spec section 8: burn estimate, manual meal log, deficit goal and day history work on a
-phone. Still comparing the burn estimate with Samsung Health, including a workout day. Next: the agent.
+Version 1, steps 1-2 of spec section 8: burn estimate, manual meal log, deficit goal, day history and sleep work on a
+phone. Still comparing the burn estimate with Samsung Health, including a workout day. Open: step 3 (body measurements import) and step 4 (the agent).
 Samsung Health writes one step record per day; always query steps to the end of the day, not to "now".
 Samsung's own SDK was set aside because of its
 licence terms; do not download or use it without the user's explicit decision.
@@ -17,7 +17,7 @@ licence terms; do not download or use it without the user's explicit decision.
 
 ## Rules
 - Reply to the user in Hebrew; put commands, paths and URLs on their own line. Explain new things briefly, by analogy to JS, npm or SQL.
-- Commit and push only when asked.
+- Commit and push only when asked. In the same commit, update the spec (status table, open items), README and this file.
 - No real health data, exports, keys or vendor AARs in git. Synthetic data only in tests and evals.
 - No personal details or preferences of a specific user in code or docs. The product is generic.
 - Public docs do not mention the author's workplace or clients.

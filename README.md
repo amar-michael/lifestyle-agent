@@ -8,6 +8,7 @@ Works today:
 - Estimates calories burned from Health Connect (steps, workouts) plus resting burn
 - Logs meals and shows what is left to eat for a daily deficit goal
 - Keeps a day history and corrects it when the watch syncs late
+- Shows actual sleep, with time awake removed (optional permission)
 
 ## Design principles
 - The agent talks and decides; plain code does the arithmetic and enforces safety limits.
@@ -15,7 +16,7 @@ Works today:
 - Estimates are labelled as estimates.
 - Agent quality is measured with evals on synthetic users.
 
-## Planned stack
+## Stack
 Kotlin, Jetpack Compose, Health Connect.
 
 ## Documents

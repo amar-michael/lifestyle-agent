@@ -4,12 +4,15 @@ import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import dev.lifestyleagent.core.Energy
+import dev.lifestyleagent.core.Sleep
+import dev.lifestyleagent.core.SleepSession
 import dev.lifestyleagent.core.TimeRange
 import dev.lifestyleagent.core.Workout
 import java.time.Duration
@@ -26,10 +29,15 @@ data class DayActivity(
     val sources: Set<String>,
     /** Share of 24 hours left until midnight. */
     val dayFractionLeft: Double,
+    /** Null when there is no record or no permission. */
+    val sleepMinutes: Int?,
 )
 
 class HealthSource(context: Context) {
     private val client = HealthConnectClient.getOrCreate(context)
+
+    suspend fun hasSleepPermission() =
+        SLEEP_PERMISSION in client.permissionController.getGrantedPermissions()
 
     suspend fun hasPermissions() =
         client.permissionController.getGrantedPermissions().containsAll(PERMISSIONS)
@@ -60,7 +68,25 @@ class HealthSource(context: Context) {
             sources = (stepRecords.map { it.metadata } + sessions.map { it.metadata })
                 .map { it.dataOrigin.packageName }.toSet(),
             dayFractionLeft = (Duration.between(day.end, wholeDay.end).toMillis() / 86_400_000.0).coerceIn(0.0, 1.0),
+            sleepMinutes = if (hasSleepPermission()) sleep(wholeDay) else null,
         )
+    }
+
+    private suspend fun sleep(day: TimeRange): Int? {
+        // Start a day early to include a night that began before midnight.
+        val window = TimeRange(day.start.minus(Duration.ofDays(1)), day.end)
+        val awakeStages = setOf(
+            SleepSessionRecord.STAGE_TYPE_AWAKE,
+            SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED,
+            SleepSessionRecord.STAGE_TYPE_OUT_OF_BED,
+        )
+        val sessions = client.readRecords(ReadRecordsRequest(SleepSessionRecord::class, filter(window))).records.map { r ->
+            SleepSession(
+                TimeRange(r.startTime, r.endTime),
+                r.stages.filter { it.stage in awakeStages }.map { TimeRange(it.startTime, it.endTime) },
+            )
+        }
+        return Sleep.minutes(sessions, day)
     }
 
     /** Aggregation removes duplicates between apps that report the same steps. */
@@ -80,6 +106,9 @@ class HealthSource(context: Context) {
     private fun filter(r: TimeRange) = TimeRangeFilter.between(r.start, r.end)
 
     companion object {
+        /** Optional: everything else works without it. */
+        val SLEEP_PERMISSION = HealthPermission.getReadPermission(SleepSessionRecord::class)
+
         val PERMISSIONS = setOf(
             HealthPermission.getReadPermission(StepsRecord::class),
             HealthPermission.getReadPermission(ExerciseSessionRecord::class),

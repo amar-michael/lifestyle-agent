@@ -10,6 +10,8 @@ data class DaySummary(
     val deficit: Int,
     /** Null when no meal was logged: an empty log is not a day without food. */
     val eaten: Int? = null,
+    /** Null when no sleep was recorded. */
+    val sleepMinutes: Int? = null,
 ) {
     /** Eaten minus burned; negative is a deficit. */
     val result: Double? get() = eaten?.let { it - burned }
@@ -22,7 +24,7 @@ data class DaySummary(
         fun latest(saved: DaySummary?, fresh: DaySummary): DaySummary = when {
             saved == null -> fresh
             fresh.steps == 0L && saved.steps > 0 -> saved
-            else -> fresh.copy(deficit = saved.deficit)
+            else -> fresh.copy(deficit = saved.deficit, sleepMinutes = fresh.sleepMinutes ?: saved.sleepMinutes)
         }
     }
 }

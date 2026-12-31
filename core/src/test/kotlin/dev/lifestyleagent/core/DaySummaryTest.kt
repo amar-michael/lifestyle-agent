@@ -20,6 +20,12 @@ class DaySummaryTest {
         assertEquals(saved, DaySummary.latest(saved, saved.copy(burned = 1700.0, steps = 0)))
     }
 
+    @Test fun `saved sleep is kept when a later reading has none`() {
+        val slept = saved.copy(sleepMinutes = 400)
+        assertEquals(400, DaySummary.latest(slept, saved).sleepMinutes)
+        assertEquals(420, DaySummary.latest(slept, saved.copy(sleepMinutes = 420)).sleepMinutes)
+    }
+
     @Test fun `first reading is kept as is`() = assertEquals(saved, DaySummary.latest(null, saved))
 
     @Test fun `no result without logged meals`() {

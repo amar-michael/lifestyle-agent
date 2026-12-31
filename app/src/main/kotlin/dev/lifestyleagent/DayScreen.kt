@@ -63,7 +63,7 @@ private suspend fun load(source: HealthSource, db: MealDb, store: Store, profile
     suspend fun refresh(d: LocalDate): Triple<DaySummary, DayActivity, Burn> {
         val a = source.day(d)
         val burn = Energy.burned(profile, a.day, a.stepsOutsideWorkouts, a.workouts)
-        val fresh = DaySummary(d, burn.total, a.steps, store.deficit)
+        val fresh = DaySummary(d, burn.total, a.steps, store.deficit, sleepMinutes = a.sleepMinutes)
         val kept = if (d == today) fresh else DaySummary.latest(db.savedDay(d), fresh)
         db.saveDay(kept)
         return Triple(kept, a, burn)
@@ -93,6 +93,7 @@ internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile
     val scope = rememberCoroutineScope()
     var chosen by remember { mutableStateOf<LocalDate?>(null) } // null follows today, also past midnight
     var allowed by remember { mutableStateOf<Boolean?>(null) }
+    var sleepAllowed by remember { mutableStateOf(true) }
     var loaded by remember { mutableStateOf<Loaded?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
@@ -104,6 +105,7 @@ internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile
             while (true) {
                 try {
                     allowed = source.hasPermissions()
+                    sleepAllowed = source.hasSleepPermission()
                     if (allowed == true) loaded = load(source, db, store, profile, chosen ?: LocalDate.now())
                     error = null
                 } catch (e: CancellationException) {
@@ -124,7 +126,7 @@ internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile
         error?.let { Body(it) }
         if (allowed == false) {
             Body("כדי לחשב, צריך הרשאה לקרוא צעדים, אימונים וקלוריות מ-Health Connect.")
-            Button(onClick = { ask.launch(HealthSource.PERMISSIONS) }) { Text("אישור גישה") }
+            Button(onClick = { ask.launch(HealthSource.PERMISSIONS + HealthSource.SLEEP_PERMISSION) }) { Text("אישור גישה") }
         } else if (l != null) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 TextButton(onClick = { go(l.date.minusDays(1)) }) { Text("יום קודם") }
@@ -142,6 +144,11 @@ internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile
                 ) { store.deficit = it; reload++ }
             } else {
                 FinishedDay(l.summary)
+            }
+            if (sleepAllowed) {
+                Line("שינה בפועל", l.summary.sleepMinutes?.let { sleepText(it) } ?: "אין נתונים")
+            } else {
+                OutlinedButton(onClick = { ask.launch(setOf(HealthSource.SLEEP_PERMISSION)) }) { Text("הוספת נתוני שינה") }
             }
             HorizontalDivider()
             MealSection(
@@ -190,6 +197,8 @@ private fun ago(t: Instant): String {
         else -> "לפני ${m / 60} שעות"
     }
 }
+
+private fun sleepText(minutes: Int) = "${minutes / 60} שעות ו-${minutes % 60} דקות"
 
 private fun dayName(d: LocalDate) =
     if (d == LocalDate.now().minusDays(1)) "אתמול" else d.format(DateTimeFormatter.ofPattern("dd/MM"))
