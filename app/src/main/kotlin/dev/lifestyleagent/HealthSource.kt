@@ -34,13 +34,13 @@ class HealthSource(context: Context) {
     suspend fun hasPermissions() =
         client.permissionController.getGrantedPermissions().containsAll(PERMISSIONS)
 
-    suspend fun today(): DayActivity {
-        val today = LocalDate.now()
+    /** A finished day is read whole, including anything that synced late. */
+    suspend fun day(date: LocalDate): DayActivity {
         val zone = ZoneId.systemDefault()
-        val day = TimeRange(today.atStartOfDay(zone).toInstant(), Instant.now())
         // Some apps write one step record for the whole day. Health Connect splits a record by time,
         // so asking only up to "now" would lose part of the steps already taken.
-        val wholeDay = TimeRange(day.start, today.plusDays(1).atStartOfDay(zone).toInstant())
+        val wholeDay = TimeRange(date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant())
+        val day = TimeRange(wholeDay.start, Instant.now().coerceIn(wholeDay.start, wholeDay.end))
         val stepRecords = client.readRecords(ReadRecordsRequest(StepsRecord::class, filter(wholeDay), pageSize = 1000)).records
         val sessions = client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, filter(day))).records
 

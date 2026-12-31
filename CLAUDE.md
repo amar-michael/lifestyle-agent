@@ -4,8 +4,10 @@ Android app (Kotlin + Jetpack Compose) with one agent for nutrition and fitness.
 Source of truth: `docs/spec.md`. Read it before changing scope.
 
 ## Current step
-Feasibility: a one-screen app that estimates calories burned today from Health Connect (steps, workouts)
-plus resting burn, and logs comparisons with Samsung Health. Samsung's own SDK was set aside because of its
+Version 1, steps 1-2 of spec section 8: burn estimate, manual meal log, deficit goal and day history work on a
+phone. Still comparing the burn estimate with Samsung Health, including a workout day. Next: the agent.
+Samsung Health writes one step record per day; always query steps to the end of the day, not to "now".
+Samsung's own SDK was set aside because of its
 licence terms; do not download or use it without the user's explicit decision.
 
 ## Build

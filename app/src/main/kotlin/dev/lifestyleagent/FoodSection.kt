@@ -20,9 +20,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.lifestyleagent.core.Balance
 import dev.lifestyleagent.core.Budget
+import dev.lifestyleagent.core.DaySummary
 import dev.lifestyleagent.core.Meal
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+/** A finished day: what it ended on, with no "left to eat". */
+@Composable
+internal fun FinishedDay(s: DaySummary) {
+    val result = s.result?.roundToInt()
+    if (result == null) {
+        Body("לא נרשם אוכל ביום הזה, ולכן אין מאזן.")
+    } else {
+        Body(if (result <= 0) "היום הסתיים בגירעון (מינוס)" else "היום הסתיים בעודף (פלוס)")
+        Text("${abs(result)}", style = MaterialTheme.typography.displayLarge)
+        Line("נאכל", "${s.eaten}")
+    }
+    Line("נשרף (הערכה)", "${s.burned.roundToInt()}")
+    Line("צעדים", "${s.steps}")
+    Line("היעד היה", if (s.deficit >= 0) "גירעון ${s.deficit}" else "עודף ${-s.deficit}")
+}
 
 @Composable
 internal fun BalanceSection(b: Balance, deficit: Int, onDeficit: (Int) -> Unit) {
@@ -55,7 +72,7 @@ internal fun BalanceSection(b: Balance, deficit: Int, onDeficit: (Int) -> Unit) 
 @Composable
 internal fun MealSection(meals: List<Meal>, usual: List<Meal>, onAdd: (Meal) -> Unit, onDelete: (Meal) -> Unit) {
     Text("מה אכלתי", style = MaterialTheme.typography.titleLarge)
-    if (meals.isEmpty()) Body("עוד לא נרשם כלום היום.")
+    if (meals.isEmpty()) Body("עוד לא נרשם כלום.")
     meals.forEach { m ->
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text("${m.name}: ${m.kcal}", Modifier.weight(1f))

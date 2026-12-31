@@ -2,7 +2,12 @@
 
 An Android app with one conversational agent for nutrition and fitness. It knows what you ate and burned today, learns your habits over time, and rearranges the rest of your day when plans change.
 
-**Status:** planning done, feasibility check in progress. There is no working app yet.
+**Status:** early version running on a real phone. The agent itself is not built yet.
+
+Works today:
+- Estimates calories burned from Health Connect (steps, workouts) plus resting burn
+- Logs meals and shows what is left to eat for a daily deficit goal
+- Keeps a day history and corrects it when the watch syncs late
 
 ## Design principles
 - The agent talks and decides; plain code does the arithmetic and enforces safety limits.

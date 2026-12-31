@@ -5,13 +5,14 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import dev.lifestyleagent.core.DaySummary
 import dev.lifestyleagent.core.Meal
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Meals in a small SQLite database on the phone. */
-class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 1) {
+class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE meals (
@@ -22,9 +23,50 @@ class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 1) 
                 protein INTEGER, carbs INTEGER, fat INTEGER)""",
         )
         db.execSQL("CREATE INDEX meals_day ON meals(day)")
+        createDays(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    private fun createDays(db: SQLiteDatabase) = db.execSQL(
+        """CREATE TABLE days (
+            day TEXT PRIMARY KEY,
+            burned REAL NOT NULL,
+            steps INTEGER NOT NULL,
+            deficit INTEGER NOT NULL)""",
+    )
+
+    /** Existing meals are kept; version 2 only adds a table. */
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) createDays(db)
+    }
+
+    suspend fun savedDay(day: LocalDate): DaySummary? = days("WHERE d.day = ?", day.toString()).firstOrNull()
+
+    /** Saved days before [day], newest first. */
+    suspend fun daysBefore(day: LocalDate, count: Int): List<DaySummary> =
+        days("WHERE d.day < ? ORDER BY d.day DESC LIMIT $count", day.toString())
+
+    suspend fun saveDay(s: DaySummary) = withContext(Dispatchers.IO) {
+        writableDatabase.insertWithOnConflict("days", null, ContentValues().apply {
+            put("day", s.day.toString())
+            put("burned", s.burned)
+            put("steps", s.steps)
+            put("deficit", s.deficit)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    private suspend fun days(where: String, vararg args: String): List<DaySummary> = withContext(Dispatchers.IO) {
+        readableDatabase.rawQuery(
+            """SELECT d.day, d.burned, d.steps, d.deficit,
+                      (SELECT SUM(kcal) FROM meals m WHERE m.day = d.day)
+               FROM days d $where""", args,
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    add(DaySummary(LocalDate.parse(c.getString(0)), c.getDouble(1), c.getLong(2), c.getInt(3), c.intOrNull(4)))
+                }
+            }
+        }
+    }
 
     suspend fun on(day: LocalDate): List<Meal> =
         query("SELECT id, name, kcal, protein, carbs, fat FROM meals WHERE day = ? ORDER BY id", day.toString())
