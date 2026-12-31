@@ -12,6 +12,7 @@ import androidx.health.connect.client.time.TimeRangeFilter
 import dev.lifestyleagent.core.Energy
 import dev.lifestyleagent.core.TimeRange
 import dev.lifestyleagent.core.Workout
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -23,6 +24,8 @@ data class DayActivity(
     val workouts: List<Workout>,
     val lastUpdate: Instant?,
     val sources: Set<String>,
+    /** Share of 24 hours left until midnight. */
+    val dayFractionLeft: Double,
 )
 
 class HealthSource(context: Context) {
@@ -56,6 +59,7 @@ class HealthSource(context: Context) {
             lastUpdate = (stepRecords.map { it.metadata.lastModifiedTime } + sessions.map { it.metadata.lastModifiedTime }).maxOrNull(),
             sources = (stepRecords.map { it.metadata } + sessions.map { it.metadata })
                 .map { it.dataOrigin.packageName }.toSet(),
+            dayFractionLeft = (Duration.between(day.end, wholeDay.end).toMillis() / 86_400_000.0).coerceIn(0.0, 1.0),
         )
     }
 

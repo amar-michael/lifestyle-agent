@@ -2,6 +2,7 @@ package dev.lifestyleagent
 
 import android.content.Context
 import androidx.core.content.edit
+import dev.lifestyleagent.core.Budget
 import dev.lifestyleagent.core.Profile
 import dev.lifestyleagent.core.Sex
 
@@ -16,6 +17,11 @@ class Store(context: Context) {
         set(p) = prefs.edit {
             putString("profile", p?.let { "${it.sex};${it.ageYears};${it.heightCm};${it.weightKg}" })
         }
+
+    /** Wanted daily deficit in kcal; negative is a surplus. */
+    var deficit: Int
+        get() = prefs.getInt("deficit", 0).coerceIn(Budget.DEFICIT_RANGE)
+        set(v) = prefs.edit { putInt("deficit", v) }
 
     /** Newest first, one line per comparison with the watch. */
     var comparisons: List<String>
