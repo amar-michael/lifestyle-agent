@@ -3,16 +3,20 @@ package dev.lifestyleagent
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
+import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import dev.lifestyleagent.core.DaySummary
+import dev.lifestyleagent.core.Girth
+import dev.lifestyleagent.core.GirthReading
 import dev.lifestyleagent.core.Meal
 import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Meals in a small SQLite database on the phone. */
-class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 3) {
+/** Meals, day summaries and body girths in a small SQLite database on the phone. */
+class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 4) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE meals (
@@ -24,6 +28,7 @@ class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 3) 
         )
         db.execSQL("CREATE INDEX meals_day ON meals(day)")
         createDays(db)
+        createGirths(db)
     }
 
     private fun createDays(db: SQLiteDatabase) = db.execSQL(
@@ -35,10 +40,16 @@ class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 3) 
             sleep_minutes INTEGER)""",
     )
 
-    /** Only adds: version 2 the days table, version 3 its sleep column. Existing data is kept. */
+    /** [at] is local time as written in the file, so a time zone change cannot duplicate a reading. */
+    private fun createGirths(db: SQLiteDatabase) = db.execSQL(
+        "CREATE TABLE girths (at TEXT NOT NULL, part TEXT NOT NULL, cm REAL NOT NULL, PRIMARY KEY (at, part))",
+    )
+
+    /** Only adds: version 2 the days table, version 3 its sleep column, version 4 girths. Existing data is kept. */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createDays(db)
         else if (oldVersion < 3) db.execSQL("ALTER TABLE days ADD COLUMN sleep_minutes INTEGER")
+        if (oldVersion < 4) createGirths(db)
     }
 
     suspend fun savedDay(day: LocalDate): DaySummary? = days("WHERE d.day = ?", day.toString()).firstOrNull()
@@ -95,6 +106,36 @@ class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 3) 
     suspend fun delete(id: Long) = withContext(Dispatchers.IO) {
         writableDatabase.delete("meals", "id = ?", arrayOf(id.toString()))
     }
+
+    suspend fun girths(): List<GirthReading> = withContext(Dispatchers.IO) {
+        readableDatabase.rawQuery("SELECT at, part, cm FROM girths ORDER BY at", null).use { c ->
+            buildList { while (c.moveToNext()) add(Triple(c.getString(0), Girth.valueOf(c.getString(1)), c.getDouble(2))) }
+        }.groupBy { it.first }.map { (at, rows) -> GirthReading(LocalDateTime.parse(at), rows.associate { it.second to it.third }) }
+    }
+
+    /** Returns how many readings are new. A reading already stored is updated, never doubled. */
+    suspend fun addGirths(readings: List<GirthReading>): Int = withContext(Dispatchers.IO) {
+        val db = writableDatabase
+        fun count() = DatabaseUtils.longForQuery(db, "SELECT COUNT(DISTINCT at) FROM girths", null).toInt()
+        db.beginTransaction()
+        try {
+            val before = count()
+            for (r in readings) for ((part, cm) in r.cm) {
+                db.insertWithOnConflict("girths", null, ContentValues().apply {
+                    put("at", r.time.toString())
+                    put("part", part.name)
+                    put("cm", cm)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            val added = count() - before
+            db.setTransactionSuccessful()
+            added
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    suspend fun deleteGirths() = withContext(Dispatchers.IO) { writableDatabase.delete("girths", null, null) }
 
     private suspend fun query(sql: String, vararg args: String): List<Meal> = withContext(Dispatchers.IO) {
         readableDatabase.rawQuery(sql, args).use { c ->

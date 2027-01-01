@@ -29,6 +29,22 @@
             </intent-filter>
         </activity>
 
+        <!-- Receives the file shared from the measuring app. The type a sender states is unreliable, so the content is checked. -->
+        <activity android:name=".ImportActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <!-- Some apps share a file without stating any type. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Health Connect opens this to show why the data is needed. -->
         <activity android:name=".PrivacyActivity" android:exported="true">
             <intent-filter>

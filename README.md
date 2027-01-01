@@ -9,6 +9,7 @@ Works today:
 - Logs meals and shows what is left to eat for a daily deficit goal
 - Keeps a day history and corrects it when the watch syncs late
 - Reads weight and body composition from openScale on the same phone, and uses the weight in the burn estimate
+- Imports body circumferences from a file shared by the measuring app
 - Shows actual sleep, with time awake removed (optional permission)
 
 ## Design principles

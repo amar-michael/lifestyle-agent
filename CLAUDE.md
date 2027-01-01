@@ -6,7 +6,8 @@ Source of truth: `docs/spec.md`. Read it before changing scope.
 ## Current step
 Version 1, steps 1-2 of spec section 8: burn estimate, manual meal log, deficit goal, day history and sleep work on a
 phone. Still comparing the burn estimate with Samsung Health, including a workout day. Step 3: weight and body
-composition are read from openScale's content provider (needs its API v3+); the circumference CSV import is open. Then step 4 (the agent).
+composition are read from openScale's content provider (needs its API v3+); circumferences come from a shared
+file that is really an old .xls, read by our own `Xls.kt`. Then step 4 (the agent).
 Samsung Health writes one step record per day; always query steps to the end of the day, not to "now".
 Samsung's own SDK was set aside because of its
 licence terms; do not download or use it without the user's explicit decision.

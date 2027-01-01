@@ -80,7 +80,7 @@ private fun Trends(all: Map<String, BodyTrend>) {
 }
 
 /** In words, because a minus sign can land on the wrong side in right-to-left text. */
-private fun changeText(t: BodyTrend): String {
+internal fun changeText(t: BodyTrend): String {
     val change = t.change ?: return ""
     val size = number(abs(change))
     return when {
@@ -90,7 +90,7 @@ private fun changeText(t: BodyTrend): String {
     }
 }
 
-private fun amount(v: Double, unit: String) = when (unit) {
+internal fun amount(v: Double, unit: String) = when (unit) {
     "kg" -> "${number(v)} ק״ג"
     "cm" -> "${number(v)} ס״מ"
     "%" -> "${number(v)}%"
@@ -99,4 +99,4 @@ private fun amount(v: Double, unit: String) = when (unit) {
 
 private fun number(v: Double) = String.format(Locale.US, "%.1f", v)
 
-private fun date(t: Instant) = t.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd/MM/yy"))
+internal fun date(t: Instant) = t.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd/MM/yy"))

@@ -30,6 +30,7 @@ import dev.lifestyleagent.core.Budget
 import dev.lifestyleagent.core.Burn
 import dev.lifestyleagent.core.DaySummary
 import dev.lifestyleagent.core.Energy
+import dev.lifestyleagent.core.GirthReading
 import dev.lifestyleagent.core.Meal
 import dev.lifestyleagent.core.Profile
 import dev.lifestyleagent.core.withWeight
@@ -62,6 +63,7 @@ private data class Loaded(
     /** With the weight known on that day. */
     val profile: Profile,
     val scale: ScaleState,
+    val girths: List<GirthReading>,
 )
 
 private suspend fun load(source: HealthSource, scaleSource: ScaleSource, db: MealDb, store: Store, profile: Profile, date: LocalDate): Loaded {
@@ -96,6 +98,7 @@ private suspend fun load(source: HealthSource, scaleSource: ScaleSource, db: Mea
         burn = fresh?.third,
         profile = profileOn(date),
         scale = scale,
+        girths = db.girths(),
     )
 }
 
@@ -179,6 +182,7 @@ internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile
             }
             if (l.isToday) {
                 BodySection(l.scale, onChanged = { reload++ }, onUser = { store.scaleUser = it; reload++ })
+                GirthSection(l.girths, db, context) { reload++ }
                 HorizontalDivider()
             }
             if (l.activity != null && l.burn != null) BurnDetails(l.activity, l.burn, l.profile.weightKg)
