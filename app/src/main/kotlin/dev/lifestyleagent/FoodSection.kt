@@ -56,7 +56,7 @@ internal fun BalanceSection(b: Balance, deficit: Int, onDeficit: (Int) -> Unit) 
     var editing by rememberSaveable { mutableStateOf(false) }
     if (!editing) {
         TextButton(onClick = { editing = true }) {
-            Text(if (deficit >= 0) "יעד: גירעון $deficit ליום. שינוי" else "יעד: עודף ${-deficit} ליום. שינוי")
+            Text(if (deficit == 0) "יעד: שמירה על המשקל. שינוי" else if (deficit > 0) "יעד: גירעון $deficit ליום. שינוי" else "יעד: עודף ${-deficit} ליום. שינוי")
         }
     } else {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -108,7 +108,7 @@ private fun AddMeal(onAdd: (Meal) -> Unit) {
     val calories = kcal.toDoubleOrNull()?.roundToInt()?.takeIf { it in 0..5000 }
     fun grams(s: String) = s.toDoubleOrNull()?.roundToInt()?.takeIf { it in 0..1000 }
 
-    OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("מאכל חדש") }, singleLine = true)
+    OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("מאכל בלי תווית") }, singleLine = true)
     NumberField("קלוריות", kcal) { kcal = it }
     Body("לא חובה, בגרמים:")
     NumberField("חלבון", protein) { protein = it }

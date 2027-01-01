@@ -7,7 +7,9 @@ Source of truth: `docs/spec.md`. Read it before changing scope.
 Version 1, steps 1-2 of spec section 8: burn estimate, manual meal log, deficit goal, day history and sleep work on a
 phone. Still comparing the burn estimate with Samsung Health, including a workout day. Step 3: weight and body
 composition are read from openScale's content provider (needs its API v3+); circumferences come from a shared
-file that is really an old .xls, read by our own `Xls.kt`. Then step 4 (the agent).
+file that is really an old .xls, read by our own `Xls.kt`. Step 4 has
+started: `FoodModel.kt` (Groq, free plan, cost must stay 0) reads meal sentences and label photos; first tries on a phone work.
+Food values: saved label, then `assets/foods.tsv` (national table, rebuilt by `tools/build_food_table.py`), then a marked estimate. The user types the key in the app; never ask for it in chat.
 Samsung Health writes one step record per day; always query steps to the end of the day, not to "now".
 Samsung's own SDK was set aside because of its
 licence terms; do not download or use it without the user's explicit decision.

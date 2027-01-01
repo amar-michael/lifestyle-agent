@@ -10,13 +10,15 @@ import dev.lifestyleagent.core.DaySummary
 import dev.lifestyleagent.core.Girth
 import dev.lifestyleagent.core.GirthReading
 import dev.lifestyleagent.core.Meal
+import dev.lifestyleagent.core.Nutrients
+import dev.lifestyleagent.core.Product
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Meals, day summaries and body girths in a small SQLite database on the phone. */
-class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 4) {
+/** Meals, products, day summaries and body girths in a small SQLite database on the phone. */
+class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 5) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE meals (
@@ -29,6 +31,7 @@ class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 4) 
         db.execSQL("CREATE INDEX meals_day ON meals(day)")
         createDays(db)
         createGirths(db)
+        createProducts(db)
     }
 
     private fun createDays(db: SQLiteDatabase) = db.execSQL(
@@ -45,11 +48,23 @@ class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 4) 
         "CREATE TABLE girths (at TEXT NOT NULL, part TEXT NOT NULL, cm REAL NOT NULL, PRIMARY KEY (at, part))",
     )
 
-    /** Only adds: version 2 the days table, version 3 its sleep column, version 4 girths. Existing data is kept. */
+    /** Values are per 100 g, as on the label. */
+    private fun createProducts(db: SQLiteDatabase) = db.execSQL(
+        """CREATE TABLE products (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE,
+            kcal REAL NOT NULL,
+            protein REAL, carbs REAL, fat REAL,
+            unit_grams REAL, cooked_per_100 REAL,
+            cooked_estimated INTEGER NOT NULL DEFAULT 0)""",
+    )
+
+    /** Only adds: version 2 the days table, version 3 its sleep column, version 4 girths, version 5 products. Existing data is kept. */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createDays(db)
         else if (oldVersion < 3) db.execSQL("ALTER TABLE days ADD COLUMN sleep_minutes INTEGER")
         if (oldVersion < 4) createGirths(db)
+        if (oldVersion < 5) createProducts(db)
     }
 
     suspend fun savedDay(day: LocalDate): DaySummary? = days("WHERE d.day = ?", day.toString()).firstOrNull()
@@ -105,6 +120,39 @@ class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 4) 
 
     suspend fun delete(id: Long) = withContext(Dispatchers.IO) {
         writableDatabase.delete("meals", "id = ?", arrayOf(id.toString()))
+    }
+
+    suspend fun products(): List<Product> = withContext(Dispatchers.IO) {
+        readableDatabase.rawQuery(
+            "SELECT id, name, kcal, protein, carbs, fat, unit_grams, cooked_per_100, cooked_estimated FROM products ORDER BY name", null,
+        ).use { c ->
+            fun real(i: Int) = if (c.isNull(i)) null else c.getDouble(i)
+            buildList {
+                while (c.moveToNext()) {
+                    add(Product(c.getLong(0), c.getString(1), Nutrients(c.getDouble(2), real(3), real(4), real(5)), real(6), real(7), c.getInt(8) == 1))
+                }
+            }
+        }
+    }
+
+    /** Id 0 adds a product; any other id changes that one. */
+    suspend fun saveProduct(p: Product) = withContext(Dispatchers.IO) {
+        val values = ContentValues().apply {
+            put("name", p.name)
+            put("kcal", p.per100.kcal)
+            put("protein", p.per100.protein)
+            put("carbs", p.per100.carbs)
+            put("fat", p.per100.fat)
+            put("unit_grams", p.unitGrams)
+            put("cooked_per_100", p.cookedPer100)
+            put("cooked_estimated", if (p.cookedEstimated) 1 else 0)
+        }
+        if (p.id == 0L) writableDatabase.insertOrThrow("products", null, values)
+        else writableDatabase.update("products", values, "id = ?", arrayOf(p.id.toString()))
+    }
+
+    suspend fun deleteProduct(id: Long) = withContext(Dispatchers.IO) {
+        writableDatabase.delete("products", "id = ?", arrayOf(id.toString()))
     }
 
     suspend fun girths(): List<GirthReading> = withContext(Dispatchers.IO) {

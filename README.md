@@ -7,6 +7,8 @@ An Android app with one conversational agent for nutrition and fitness. It knows
 Works today:
 - Estimates calories burned from Health Connect (steps, workouts) plus resting burn
 - Logs meals and shows what is left to eat for a daily deficit goal
+- Saves products by their label and builds a meal from them, including cooked against dry weight
+- Turns a free Hebrew sentence or a label photo into foods and amounts with a model (optional, your own free Groq key); the numbers come from saved labels, then from the national nutrition table (local search, the model only picks a row), and only then from a marked estimate
 - Keeps a day history and corrects it when the watch syncs late
 - Reads weight and body composition from openScale on the same phone, and uses the weight in the burn estimate
 - Imports body circumferences from a file shared by the measuring app
@@ -19,10 +21,12 @@ Works today:
 - Agent quality is measured with evals on synthetic users.
 
 ## Stack
-Kotlin, Jetpack Compose, Health Connect.
+Kotlin, Jetpack Compose, Health Connect, Groq API (structured outputs, vision).
 
 ## Documents
 - [Specification (Hebrew)](docs/spec.md)
 - [Clickable mockup](docs/mockup/index.html), sample data only
+
+Food values in `app/src/main/assets/foods.tsv`: Israel's national nutrition database, Ministry of Health, via [data.gov.il](https://data.gov.il/dataset/nutrition-database). Rebuild with `tools/build_food_table.py`.
 
 Not medical advice.

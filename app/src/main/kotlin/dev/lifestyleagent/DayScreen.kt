@@ -32,6 +32,7 @@ import dev.lifestyleagent.core.DaySummary
 import dev.lifestyleagent.core.Energy
 import dev.lifestyleagent.core.GirthReading
 import dev.lifestyleagent.core.Meal
+import dev.lifestyleagent.core.Product
 import dev.lifestyleagent.core.Profile
 import dev.lifestyleagent.core.withWeight
 import java.time.Duration
@@ -64,6 +65,7 @@ private data class Loaded(
     val profile: Profile,
     val scale: ScaleState,
     val girths: List<GirthReading>,
+    val products: List<Product>,
 )
 
 private suspend fun load(source: HealthSource, scaleSource: ScaleSource, db: MealDb, store: Store, profile: Profile, date: LocalDate): Loaded {
@@ -99,6 +101,7 @@ private suspend fun load(source: HealthSource, scaleSource: ScaleSource, db: Mea
         profile = profileOn(date),
         scale = scale,
         girths = db.girths(),
+        products = db.products(),
     )
 }
 
@@ -108,6 +111,9 @@ internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile
     val owner = LocalLifecycleOwner.current
     val source = remember { HealthSource(context) }
     val scaleSource = remember { ScaleSource(context) }
+    val key = remember { ModelKey(context) }
+    val model = remember { GroqFoodModel(key) { FoodTableAsset.get(context.applicationContext) } }
+    var connected by remember { mutableStateOf(key.exists) }
     val scope = rememberCoroutineScope()
     var chosen by remember { mutableStateOf<LocalDate?>(null) } // null follows today, also past midnight
     var allowed by remember { mutableStateOf<Boolean?>(null) }
@@ -174,6 +180,12 @@ internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile
                 onAdd = { scope.launch { db.add(l.date, it); reload++ } },
                 onDelete = { scope.launch { db.delete(it.id); reload++ } },
             )
+            ProductSection(
+                l.products, model.takeIf { connected }, context,
+                onEat = { scope.launch { db.add(l.date, it); reload++ } },
+                onSave = { scope.launch { db.saveProduct(it); reload++ } },
+                onDelete = { scope.launch { db.deleteProduct(it.id); reload++ } },
+            )
             HorizontalDivider()
             if (l.history.isNotEmpty()) {
                 Text("הימים האחרונים", style = MaterialTheme.typography.titleLarge)
@@ -186,6 +198,7 @@ internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile
                 HorizontalDivider()
             }
             if (l.activity != null && l.burn != null) BurnDetails(l.activity, l.burn, l.profile.weightKg)
+            ModelSettings(key, connected) { connected = key.exists }
             if (l.isToday && l.burn != null) Compare(store, l.burn.total.roundToInt())
         } else if (error == null) Body("טוען...")
         TextButton(onClick = onEditProfile) { Text("עריכת פרופיל") }
