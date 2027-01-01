@@ -1,38 +1,35 @@
 package dev.lifestyleagent
 
 import android.content.Context
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.lifestyleagent.core.BodyLog
-import dev.lifestyleagent.core.Budget
+import dev.lifestyleagent.core.Balance
 import dev.lifestyleagent.core.Burn
 import dev.lifestyleagent.core.DaySummary
 import dev.lifestyleagent.core.Energy
 import dev.lifestyleagent.core.GirthReading
+import dev.lifestyleagent.core.Macros
 import dev.lifestyleagent.core.Meal
-import dev.lifestyleagent.core.Product
 import dev.lifestyleagent.core.Profile
 import dev.lifestyleagent.core.withWeight
 import java.time.Duration
@@ -40,9 +37,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -56,16 +50,16 @@ private data class Loaded(
     val isToday: Boolean,
     val summary: DaySummary,
     val meals: List<Meal>,
-    val usual: List<Meal>,
-    val history: List<DaySummary>,
+    val mealDay: MealDay,
     /** Null for an old day that is shown from the saved summary. */
     val activity: DayActivity?,
     val burn: Burn?,
+    /** Only for today. */
+    val balance: Balance?,
     /** With the weight known on that day. */
     val profile: Profile,
     val scale: ScaleState,
     val girths: List<GirthReading>,
-    val products: List<Product>,
 )
 
 private suspend fun load(source: HealthSource, scaleSource: ScaleSource, db: MealDb, store: Store, profile: Profile, date: LocalDate): Loaded {
@@ -89,32 +83,29 @@ private suspend fun load(source: HealthSource, scaleSource: ScaleSource, db: Mea
     val saved = db.savedDay(date)
     val fresh = if (saved != null && date < today.minusDays(RECHECK_DAYS)) null else refresh(date)
     val meals = db.on(date)
+    val p = profileOn(date)
+    val balance = if (date == today && fresh != null) balance(source, store, Today(p, fresh.second, fresh.third), meals) else null
     return Loaded(
         date = date,
         isToday = date == today,
         summary = (fresh?.first ?: saved!!).copy(eaten = if (meals.isEmpty()) null else meals.sumOf { it.kcal }),
         meals = meals,
-        usual = db.usual(),
-        history = db.daysBefore(today, 7),
+        mealDay = mealDay(source, store, db, date, balance),
         activity = fresh?.second,
         burn = fresh?.third,
-        profile = profileOn(date),
+        balance = balance,
+        profile = p,
         scale = scale,
         girths = db.girths(),
-        products = db.products(),
     )
 }
 
 @Composable
-internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile: () -> Unit) {
+internal fun DayScreen(profile: Profile, store: Store, db: MealDb) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val source = remember { HealthSource(context) }
     val scaleSource = remember { ScaleSource(context) }
-    val key = remember { ModelKey(context) }
-    val model = remember { GroqFoodModel(key) { FoodTableAsset.get(context.applicationContext) } }
-    var connected by remember { mutableStateOf(key.exists) }
-    val scope = rememberCoroutineScope()
     var chosen by remember { mutableStateOf<LocalDate?>(null) } // null follows today, also past midnight
     var allowed by remember { mutableStateOf<Boolean?>(null) }
     var sleepAllowed by remember { mutableStateOf(true) }
@@ -124,7 +115,7 @@ internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile
     val ask = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { reload++ }
 
     // Runs only while the screen is in front: at once on return, then every minute.
-    LaunchedEffect(chosen, reload) {
+    LaunchedEffect(chosen, reload, profile) {
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 try {
@@ -146,84 +137,49 @@ internal fun DayScreen(profile: Profile, store: Store, db: MealDb, onEditProfile
 
     Screen {
         val l = loaded
-        Title(if (l == null || l.isToday) "היום שלי" else dayName(l.date))
+        LogoBar {
+            context.startActivity(Intent(context, SettingsActivity::class.java))
+        }
         error?.let { Body(it) }
         if (allowed == false) {
             Body("כדי לחשב, צריך הרשאה לקרוא צעדים, אימונים וקלוריות מ-Health Connect.")
             Button(onClick = { ask.launch(HealthSource.PERMISSIONS + HealthSource.SLEEP_PERMISSION) }) { Text("אישור גישה") }
         } else if (l != null) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                TextButton(onClick = { go(l.date.minusDays(1)) }) { Text("יום קודם") }
-                if (!l.isToday) {
-                    TextButton(onClick = { go(l.date.plusDays(1)) }) { Text("יום הבא") }
-                    TextButton(onClick = { chosen = null }) { Text("להיום") }
+            DaySwitcher(l.date, l.isToday, onDay = ::go, onToday = { chosen = null })
+            if (l.balance != null && l.burn != null) {
+                l.activity?.let {
+                    Text(
+                        updatedText(it), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            }
-            if (l.isToday) Freshness(l.activity, context)
-
-            if (l.isToday && l.activity != null && l.burn != null) {
+                val goal = Goal(store.deficit, store.macros)
+                val targets = Macros.targets(l.profile, l.balance.target, goal.deficit, goal.macros)
                 BalanceSection(
-                    Budget.balance(l.profile, l.burn, l.activity.dayFractionLeft, l.meals, store.deficit),
-                    store.deficit,
-                ) { store.deficit = it; reload++ }
+                    l.balance, l.burn, l.summary.steps, macroRings(l.meals, targets), goal, targets,
+                    onGoal = { store.deficit = it.deficit; store.macros = it.macros; reload++ },
+                ) { SyncButton(context) }
             } else {
                 FinishedDay(l.summary)
             }
             if (sleepAllowed) {
-                Line("שינה בפועל", l.summary.sleepMinutes?.let { sleepText(it) } ?: "אין נתונים")
+                l.summary.sleepMinutes?.let { SleepLine(it, l.activity?.night) }
             } else {
                 OutlinedButton(onClick = { ask.launch(setOf(HealthSource.SLEEP_PERMISSION)) }) { Text("הוספת נתוני שינה") }
             }
-            HorizontalDivider()
-            MealSection(
-                l.meals, l.usual,
-                onAdd = { scope.launch { db.add(l.date, it); reload++ } },
-                onDelete = { scope.launch { db.delete(it.id); reload++ } },
-            )
-            ProductSection(
-                l.products, model.takeIf { connected }, context,
-                onEat = { scope.launch { db.add(l.date, it); reload++ } },
-                onSave = { scope.launch { db.saveProduct(it); reload++ } },
-                onDelete = { scope.launch { db.deleteProduct(it.id); reload++ } },
-            )
-            HorizontalDivider()
-            if (l.history.isNotEmpty()) {
-                Text("הימים האחרונים", style = MaterialTheme.typography.titleLarge)
-                l.history.forEach { d -> TextButton(onClick = { go(d.day) }, Modifier.fillMaxWidth()) { Line(dayName(d.day), resultText(d)) } }
-                HorizontalDivider()
-            }
-            if (l.isToday) {
-                BodySection(l.scale, onChanged = { reload++ }, onUser = { store.scaleUser = it; reload++ })
-                GirthSection(l.girths, db, context) { reload++ }
-                HorizontalDivider()
-            }
-            if (l.activity != null && l.burn != null) BurnDetails(l.activity, l.burn, l.profile.weightKg)
-            ModelSettings(key, connected) { connected = key.exists }
-            if (l.isToday && l.burn != null) Compare(store, l.burn.total.roundToInt())
+            if (l.isToday) BodyCard(l.profile, l.scale, l.girths) { context.startActivity(Intent(context, BodyActivity::class.java)) }
+            MealCard(l.mealDay) { context.startActivity(MealsActivity.intent(context, l.date.takeIf { !l.isToday })) }
         } else if (error == null) Body("טוען...")
-        TextButton(onClick = onEditProfile) { Text("עריכת פרופיל") }
     }
 }
 
-@Composable
-private fun Freshness(a: DayActivity?, context: Context) {
-    Body(
-        a?.lastUpdate?.let { "צעדים ואימונים עודכנו ${ago(it)}" }
-            ?: "עוד לא הגיעו היום צעדים או אימונים.",
-    )
-    val open = remember { context.packageManager.getLaunchIntentForPackage(SAMSUNG_HEALTH) }
-    if (open != null) OutlinedButton(onClick = { context.startActivity(open) }) { Text("סנכרון ב-Samsung Health") }
-}
+private fun updatedText(a: DayActivity) =
+    a.lastUpdate?.let { "עודכן ${ago(it)}" } ?: "עוד לא הגיעו היום נתונים מהשעון"
 
 @Composable
-private fun BurnDetails(a: DayActivity, burn: Burn, weightKg: Double) {
-    Text("איך חושבה השריפה", style = MaterialTheme.typography.titleLarge)
-    Line("לפי משקל", "%.1f ק״ג".format(Locale.US, weightKg))
-    Line("מנוחה", "${burn.resting.roundToInt()}")
-    Line("הליכה (${a.steps} צעדים בסך הכול)", "${burn.walking.roundToInt()}")
-    Line("אימונים (${a.workouts.size})", "${burn.workouts.roundToInt()}")
-    if (a.workouts.any { it.totalKcal == null }) Body("יש אימון שהגיע בלי קלוריות, ולכן נספר לפי מנוחה וצעדים.")
-    if (a.sources.isNotEmpty()) Body("מקורות: ${a.sources.joinToString()}")
+private fun SyncButton(context: Context) {
+    val open = remember { context.packageManager.getLaunchIntentForPackage(SAMSUNG_HEALTH) }
+    if (open != null) OutlinedButton(onClick = { context.startActivity(open) }, Modifier.fillMaxWidth()) { Text("סנכרון ב-Samsung Health") }
 }
 
 private fun ago(t: Instant): String {
@@ -235,12 +191,5 @@ private fun ago(t: Instant): String {
     }
 }
 
-private fun sleepText(minutes: Int) = "${minutes / 60} שעות ו-${minutes % 60} דקות"
-
-private fun dayName(d: LocalDate) =
+internal fun dayName(d: LocalDate) =
     if (d == LocalDate.now().minusDays(1)) "אתמול" else d.format(DateTimeFormatter.ofPattern("dd/MM"))
-
-private fun resultText(d: DaySummary): String {
-    val r = d.result?.roundToInt() ?: return "לא נרשם אוכל"
-    return if (r <= 0) "גירעון ${abs(r)}" else "עודף $r"
-}

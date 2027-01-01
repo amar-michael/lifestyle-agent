@@ -19,18 +19,23 @@
     </queries>
 
     <application
+        android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:dataExtractionRules="@xml/no_transfer"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Night">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".BodyActivity" android:exported="false" />
+        <activity android:name=".MealsActivity" android:exported="false" />
 
         <!-- Lets the camera app save a label photo into our cache. -->
         <provider

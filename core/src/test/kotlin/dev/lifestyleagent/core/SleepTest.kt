@@ -26,5 +26,17 @@ class SleepTest {
     @Test fun `nap is added`() =
         assertEquals(510, Sleep.minutes(listOf(SleepSession(range(-1.0, 7.0)), SleepSession(range(14.0, 14.5))), day))
 
+    private fun night(vararg r: TimeRange) = Sleep.night(r.map { SleepSession(it) }, day)
+
+    @Test fun `waking is the end of the night, not of a nap`() =
+        assertEquals(range(-1.0, 7.0), night(range(-1.0, 7.0), range(14.0, 15.5)))
+
+    @Test fun `a short break does not end the night`() =
+        assertEquals(range(-1.0, 8.0), night(range(4.5, 8.0), range(-1.0, 4.0)))
+
+    @Test fun `sleep after dawn counts for the same day`() = assertEquals(range(5.5, 13.0), night(range(5.5, 13.0)))
+
+    @Test fun `only a nap means waking is unknown`() = assertNull(night(range(14.0, 15.0)))
+
     @Test fun `no record is unknown, not zero`() = assertNull(Sleep.minutes(emptyList(), day))
 }

@@ -6,7 +6,10 @@ An Android app with one conversational agent for nutrition and fitness. It knows
 
 Works today:
 - Estimates calories burned from Health Connect (steps, workouts) plus resting burn
-- Logs meals and shows what is left to eat for a daily deficit goal
+- Shows calories eaten against the burn expected by midnight in one ring, with protein, carbs and fat inside it; the forecast follows the waking time and usual movement
+- Logs meals against a goal: keep weight, a deficit or a surplus, with optional macro targets in grams
+- Plans six meal times, three hours apart, from the waking time, and sizes the next meal by what is left
+- Draws a turning hologram of the body from sex, height and the latest circumferences, in plain Compose with no 3D library; turning it by finger shows each measurement in place
 - Saves products by their label and builds a meal from them, including cooked against dry weight
 - Turns a free Hebrew sentence or a label photo into foods and amounts with a model (optional, your own free Groq key); the numbers come from saved labels, then from the national nutrition table (local search, the model only picks a row), and only then from a marked estimate
 - Keeps a day history and corrects it when the watch syncs late

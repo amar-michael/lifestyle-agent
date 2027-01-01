@@ -1,5 +1,7 @@
 package dev.lifestyleagent.core
 
+import java.time.Instant
+
 /** Macros are null when unknown, so a missing value is never shown as zero. */
 data class Meal(
     val id: Long,
@@ -8,6 +10,8 @@ data class Meal(
     val protein: Int? = null,
     val carbs: Int? = null,
     val fat: Int? = null,
+    /** When it was eaten; null when unknown. */
+    val at: Instant? = null,
 )
 
 /**
@@ -20,6 +24,8 @@ data class Balance(
     val expectedBurn: Double,
     val target: Double,
     val raisedToMinimum: Boolean,
+    /** The part of [expectedBurn] that is movement not done yet. */
+    val expectedActivity: Double = 0.0,
 ) {
     val now: Double get() = eaten - burnedSoFar
     val remaining: Double get() = target - eaten
@@ -33,13 +39,14 @@ object Budget {
     fun minimumIntake(sex: Sex): Double = if (sex == Sex.MALE) 1500.0 else 1200.0
 
     /**
-     * Expected burn is what was burned so far plus rest until midnight. Later walking and
-     * workouts raise it when they happen, rather than being promised in advance.
+     * Expected burn is what was burned so far, rest until midnight, and [expectedActivity]: the usual
+     * movement for the waking hours left (see [Forecast]). An unusual workout counts only once it is done.
      */
-    fun balance(p: Profile, burn: Burn, dayFractionLeft: Double, meals: List<Meal>, deficit: Int): Balance {
+    fun balance(p: Profile, burn: Burn, dayFractionLeft: Double, meals: List<Meal>, deficit: Int, expectedActivity: Double = 0.0): Balance {
         require(deficit in DEFICIT_RANGE) { "deficit" }
         require(dayFractionLeft in 0.0..1.0) { "dayFractionLeft" }
-        val expected = burn.total + Energy.restingPerDay(p) * dayFractionLeft
+        require(expectedActivity >= 0) { "expectedActivity" }
+        val expected = burn.total + Energy.restingPerDay(p) * dayFractionLeft + expectedActivity
         val wanted = expected - deficit
         val minimum = minimumIntake(p.sex)
         return Balance(
@@ -48,6 +55,7 @@ object Budget {
             expectedBurn = expected,
             target = maxOf(wanted, minimum),
             raisedToMinimum = wanted < minimum,
+            expectedActivity = expectedActivity,
         )
     }
 }

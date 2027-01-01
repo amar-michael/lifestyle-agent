@@ -72,10 +72,10 @@ private fun Trends(all: Map<String, BodyTrend>) {
     val newest = shown.values.maxOf { it.latestAt }
     Body("מדידה אחרונה: ${date(newest)}. השינוי הוא מאז ${date(shown.values.minOf { it.startAt })}.")
     val order = LABELS.keys.toList()
-    shown.entries.sortedBy { (id, _) -> order.indexOf(id).let { if (it < 0) order.size else it } }.forEach { (id, t) ->
+    shown.entries.sortedBy { (id, _) -> order.indexOf(id).let { if (it < 0) order.size else it } }.map { (id, t) ->
         val old = if (date(t.latestAt) == date(newest)) "" else " (${date(t.latestAt)})"
-        Line((LABELS[id] ?: t.latest.name) + old, amount(t.latest.value, t.latest.unit) + changeText(t))
-    }
+        Triple((LABELS[id] ?: t.latest.name) + old, amount(t.latest.value, t.latest.unit), changeText(t))
+    }.let { Tiles(it) }
     Body("משקל ביתי מעריך שומן, שריר ומים. כדאי להסתכל על המגמה ולא על מדידה אחת.")
 }
 
@@ -84,9 +84,9 @@ internal fun changeText(t: BodyTrend): String {
     val change = t.change ?: return ""
     val size = number(abs(change))
     return when {
-        size == number(0.0) -> ", ללא שינוי"
-        change < 0 -> ", ירד ב-$size"
-        else -> ", עלה ב-$size"
+        size == number(0.0) -> "ללא שינוי"
+        change < 0 -> "ירד ב-$size"
+        else -> "עלה ב-$size"
     }
 }
 

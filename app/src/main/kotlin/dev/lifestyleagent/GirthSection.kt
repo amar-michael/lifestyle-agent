@@ -30,7 +30,13 @@ import kotlinx.coroutines.withContext
 
 private const val MAX_FILE_BYTES = 5_000_000
 
-private fun label(g: Girth) = when (g) {
+/** From the top down, with left and right side by side. */
+private val ORDER = listOf(
+    Girth.SHOULDER, Girth.CHEST, Girth.WAIST, Girth.HIP, Girth.NECK, Girth.HEAD,
+    Girth.RIGHT_ARM, Girth.LEFT_ARM, Girth.RIGHT_THIGH, Girth.LEFT_THIGH, Girth.RIGHT_CALF, Girth.LEFT_CALF,
+)
+
+internal fun label(g: Girth) = when (g) {
     Girth.WAIST -> "מותניים"
     Girth.HIP -> "ירכיים"
     Girth.CHEST -> "חזה"
@@ -99,12 +105,13 @@ internal fun GirthSection(readings: List<GirthReading>, db: MealDb, context: Con
         }
         val newest = trends.values.maxOf { it.latestAt }
         Body("מדידה אחרונה: ${date(newest)}. השינוי הוא מאז ${date(trends.values.minOf { it.startAt })}.")
-        Girth.entries.forEach { g ->
+        val tiles = Girth.entries.sortedBy { ORDER.indexOf(it) }.mapNotNull { g ->
             trends[g.name]?.let { t ->
                 val old = if (date(t.latestAt) == date(newest)) "" else " (${date(t.latestAt)})"
-                Line(label(g) + old, amount(t.latest.value, "cm") + changeText(t))
+                Triple(label(g) + old, amount(t.latest.value, "cm"), changeText(t))
             }
         }
+        Tiles(tiles)
     }
     message?.let { Body(it) }
     OutlinedButton(onClick = { pick.launch(arrayOf("*/*")) }) { Text("בחירת קובץ היקפים") }

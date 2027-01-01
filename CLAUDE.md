@@ -14,6 +14,12 @@ Samsung Health writes one step record per day; always query steps to the end of 
 Samsung's own SDK was set aside because of its
 licence terms; do not download or use it without the user's explicit decision.
 
+Pages, each its own Activity: home (`DayScreen.kt`: logo, ring, body, meals), meals (`MealsActivity.kt`), body (`BodyActivity.kt`), settings (`SettingsActivity.kt`).
+Colors live only in `Theme.kt` (dark). The body shape is computed in core (`BodyShape.kt`) and drawn in `Hologram.kt`.
+Goals are stored once in `Store.kt`; the coming weekly menu must read them from there.
+The logo, dark theme, app icon and measurement labels on the hologram still need a look on a real screen.
+Next: the weekly menu (spec section 8, version 2) or the rest of step 4; agree with the user first.
+
 ## Build
 - `:core` is plain Kotlin (calculations, unit tests). `:app` is Android.
 - Build with the Windows JDK bundled in Android Studio: `gradlew.bat :core:test :app:assembleDebug`.

@@ -20,5 +20,24 @@ object Sleep {
         return (total(inBed) - total(awake)).toMinutes().toInt()
     }
 
+    /**
+     * From falling asleep to waking for [day]: the longest sleep that ended on it, so a nap does not move
+     * the morning. Parts less than an hour apart are one night. Null when only short sleep was recorded,
+     * because then the night itself is probably not synced yet.
+     */
+    fun night(sessions: List<SleepSession>, day: TimeRange): TimeRange? {
+        val nights = mutableListOf<TimeRange>()
+        for (r in sessions.map { it.range }.sortedBy { it.start }) {
+            val last = nights.lastOrNull()
+            if (last != null && Duration.between(last.end, r.start) < JOIN) {
+                nights[nights.lastIndex] = TimeRange(last.start, maxOf(last.end, r.end))
+            } else nights += r
+        }
+        return nights.filter { it.end > day.start && it.end <= day.end && it.duration >= SHORTEST }.maxByOrNull { it.duration }
+    }
+
+    private val JOIN = Duration.ofHours(1)
+    private val SHORTEST = Duration.ofHours(3)
+
     private fun total(ranges: List<TimeRange>) = ranges.fold(Duration.ZERO) { sum, r -> sum + r.duration }
 }

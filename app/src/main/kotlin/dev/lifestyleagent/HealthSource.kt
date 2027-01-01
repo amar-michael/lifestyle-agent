@@ -31,6 +31,8 @@ data class DayActivity(
     val dayFractionLeft: Double,
     /** Null when there is no record or no permission. */
     val sleepMinutes: Int?,
+    /** Falling asleep to waking, without naps. */
+    val night: TimeRange?,
 )
 
 class HealthSource(context: Context) {
@@ -59,6 +61,8 @@ class HealthSource(context: Context) {
         // Known gap: with a whole-day record, steps inside a workout are only a time-based share.
         val inWorkouts = workouts.filter { it.totalKcal != null }.sumOf { steps(it.range) }
 
+        val slept = if (hasSleepPermission()) sleep(wholeDay) else null
+
         return DayActivity(
             day = day,
             steps = steps,
@@ -68,11 +72,19 @@ class HealthSource(context: Context) {
             sources = (stepRecords.map { it.metadata } + sessions.map { it.metadata })
                 .map { it.dataOrigin.packageName }.toSet(),
             dayFractionLeft = (Duration.between(day.end, wholeDay.end).toMillis() / 86_400_000.0).coerceIn(0.0, 1.0),
-            sleepMinutes = if (hasSleepPermission()) sleep(wholeDay) else null,
+            sleepMinutes = slept?.let { Sleep.minutes(it, wholeDay) },
+            night = slept?.let { Sleep.night(it, wholeDay) },
         )
     }
 
-    private suspend fun sleep(day: TimeRange): Int? {
+    /** The night that ended on [date]. Needs the sleep permission. */
+    suspend fun night(date: LocalDate): TimeRange? {
+        val zone = ZoneId.systemDefault()
+        val day = TimeRange(date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant())
+        return Sleep.night(sleep(day), day)
+    }
+
+    private suspend fun sleep(day: TimeRange): List<SleepSession> {
         // Start a day early to include a night that began before midnight.
         val window = TimeRange(day.start.minus(Duration.ofDays(1)), day.end)
         val awakeStages = setOf(
@@ -80,13 +92,12 @@ class HealthSource(context: Context) {
             SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED,
             SleepSessionRecord.STAGE_TYPE_OUT_OF_BED,
         )
-        val sessions = client.readRecords(ReadRecordsRequest(SleepSessionRecord::class, filter(window))).records.map { r ->
+        return client.readRecords(ReadRecordsRequest(SleepSessionRecord::class, filter(window))).records.map { r ->
             SleepSession(
                 TimeRange(r.startTime, r.endTime),
                 r.stages.filter { it.stage in awakeStages }.map { TimeRange(it.startTime, it.endTime) },
             )
         }
-        return Sleep.minutes(sessions, day)
     }
 
     /** Aggregation removes duplicates between apps that report the same steps. */

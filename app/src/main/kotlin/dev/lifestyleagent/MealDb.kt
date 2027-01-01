@@ -12,13 +12,14 @@ import dev.lifestyleagent.core.GirthReading
 import dev.lifestyleagent.core.Meal
 import dev.lifestyleagent.core.Nutrients
 import dev.lifestyleagent.core.Product
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Meals, products, day summaries and body girths in a small SQLite database on the phone. */
-class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 5) {
+class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 6) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE meals (
@@ -26,7 +27,8 @@ class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 5) 
                 day TEXT NOT NULL,
                 name TEXT NOT NULL,
                 kcal INTEGER NOT NULL,
-                protein INTEGER, carbs INTEGER, fat INTEGER)""",
+                protein INTEGER, carbs INTEGER, fat INTEGER,
+                eaten_at INTEGER)""",
         )
         db.execSQL("CREATE INDEX meals_day ON meals(day)")
         createDays(db)
@@ -59,12 +61,13 @@ class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 5) 
             cooked_estimated INTEGER NOT NULL DEFAULT 0)""",
     )
 
-    /** Only adds: version 2 the days table, version 3 its sleep column, version 4 girths, version 5 products. Existing data is kept. */
+    /** Only adds: version 2 the days table, version 3 its sleep column, version 4 girths, version 5 products, version 6 the hour of a meal. Existing data is kept. */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createDays(db)
         else if (oldVersion < 3) db.execSQL("ALTER TABLE days ADD COLUMN sleep_minutes INTEGER")
         if (oldVersion < 4) createGirths(db)
         if (oldVersion < 5) createProducts(db)
+        if (oldVersion < 6) db.execSQL("ALTER TABLE meals ADD COLUMN eaten_at INTEGER") // seconds since 1970
     }
 
     suspend fun savedDay(day: LocalDate): DaySummary? = days("WHERE d.day = ?", day.toString()).firstOrNull()
@@ -98,11 +101,11 @@ class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 5) 
     }
 
     suspend fun on(day: LocalDate): List<Meal> =
-        query("SELECT id, name, kcal, protein, carbs, fat FROM meals WHERE day = ? ORDER BY id", day.toString())
+        query("SELECT id, name, kcal, protein, carbs, fat, eaten_at FROM meals WHERE day = ? ORDER BY id", day.toString())
 
     /** The foods logged most often, each with its latest values. */
     suspend fun usual(): List<Meal> = query(
-        """SELECT m.id, m.name, m.kcal, m.protein, m.carbs, m.fat FROM meals m
+        """SELECT m.id, m.name, m.kcal, m.protein, m.carbs, m.fat, m.eaten_at FROM meals m
            JOIN (SELECT MAX(id) AS id, COUNT(*) AS times FROM meals GROUP BY name) u ON u.id = m.id
            ORDER BY u.times DESC, m.id DESC LIMIT 6""",
     )
@@ -115,7 +118,12 @@ class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 5) 
             put("protein", m.protein)
             put("carbs", m.carbs)
             put("fat", m.fat)
+            put("eaten_at", m.at?.epochSecond)
         })
+    }
+
+    suspend fun setMealTime(id: Long, at: Instant) = withContext(Dispatchers.IO) {
+        writableDatabase.update("meals", ContentValues().apply { put("eaten_at", at.epochSecond) }, "id = ?", arrayOf(id.toString()))
     }
 
     suspend fun delete(id: Long) = withContext(Dispatchers.IO) {
@@ -189,7 +197,7 @@ class MealDb(context: Context) : SQLiteOpenHelper(context, "meals.db", null, 5) 
         readableDatabase.rawQuery(sql, args).use { c ->
             buildList {
                 while (c.moveToNext()) {
-                    add(Meal(c.getLong(0), c.getString(1), c.getInt(2), c.intOrNull(3), c.intOrNull(4), c.intOrNull(5)))
+                    add(Meal(c.getLong(0), c.getString(1), c.getInt(2), c.intOrNull(3), c.intOrNull(4), c.intOrNull(5), if (c.isNull(6)) null else Instant.ofEpochSecond(c.getLong(6))))
                 }
             }
         }
